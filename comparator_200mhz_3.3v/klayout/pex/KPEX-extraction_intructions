@@ -1,0 +1,232 @@
+Naudojant FasterCap
+--tolerance 0.1 --galerkin
+
+Jei 2.5D - komanda:
+
+kpex extract   --pdk ihp-sg13g2   --gds /home/la_hk/Projektai/SG13G2/comparator_hv_1_tmp_4.gds   --schematic /home/la_hk/Projektai/SG13G2/TOP_extracted.cir   --cell TOP   --2.5D   --blackbox true   --out_dir /home/la_hk/Projektai/SG13G2/pex_output   --out_spice /home/la_hk/Projektai/SG13G2/pex_output/comparator_hv_1_tmp_pex.spice   --geo_check true
+
+
+
+
+========================================================================
+SG13G2 COMPARATOR — POST-LAYOUT PEX EXTRACTION → NGSPICE TESTBENCH FLOW
+========================================================================
+Design: comparator_hv_1_tmp (part of SAR ADC thesis project, KTU)
+Process: IHP SG13G2, PEX via klayout-pex + FasterCap
+Last confirmed working: this session
+
+------------------------------------------------------------------------
+1. OVERVIEW
+------------------------------------------------------------------------
+Goal: take a KLayout-PEX parasitic extraction of comparator_hv_1_tmp,
+turn it into a usable SPICE netlist (subckt "TOP"), and wire it into an
+xschem/ngspice testbench (comparator_sensitivity_analysis.sch) to
+replace the ideal schematic subckt with the real, parasitic-annotated
+layout netlist.
+
+Known blocker worked around throughout: klayout-pex 0.4.1's SPICE
+writer crashes on this klayout version (RuntimeError: Invalid parameter
+name: 'C' in NetlistSpiceWriterDelegate.write_device) — a version
+compatibility bug, not a design error. Workaround: bypass the writer,
+build the final SPICE file manually from the raw CSV + partial .cir
+output that FasterCap/kpex still produce successfully.
+
+------------------------------------------------------------------------
+2. EXTRACTION STEPS (KLayout-PEX + FasterCap)
+------------------------------------------------------------------------
+- Run `kpex extract` (inside the pyenv env: `pyenv activate kpex-env`,
+  needs Python >= 3.12).
+- FasterCap solves the 3D field problem. If GMRES doesn't converge at
+  default tolerance, rerun with `--tolerance 0.1 --galerkin`.
+- Output directory (per run) contains:
+    <name>__TOP/TOP_FasterCap_Expanded_Netlist.csv   (full cap matrix)
+    <name>__TOP/TOP_FasterCap_Expanded_Netlist.cir   (transistor-level netlist,
+                                                        SPICE writer stops
+                                                        before caps due to the bug)
+- IMPORTANT: internal node numbers (e.g. $14, $15, $62...) are
+  reassigned arbitrarily by kpex on EVERY run. Never hardcode a
+  specific $-numbered node across runs (see section 5).
+
+------------------------------------------------------------------------
+3. SCRIPT 1 — fix_pex_netlist.py
+------------------------------------------------------------------------
+Purpose: append the parasitic capacitor lines from the CSV onto the
+.cir file (bypassing the broken kpex SPICE writer), and close out the
+.subckt with .ENDS.
+
+Usage:
+    1. Copy the .cir to a working file first:
+       cp .../TOP_FasterCap_Expanded_Netlist.cir .../TOP_pex_fixed.spice
+    2. Edit csv_path / spice_path in the script to match your run's
+       output directory.
+    3. Run:
+       python3 ~/fix_pex_netlist.py
+    4. Sanity check:
+       tail -20 .../TOP_pex_fixed.spice
+       grep -c "^C" .../TOP_pex_fixed.spice   (should ~match CSV row count)
+
+Script (save as ~/fix_pex_netlist.py):
+------------------------------------------------------------------------
+#!/usr/bin/env python3
+import csv
+
+csv_path = "/home/la_hk/Projektai/SG13G2/pex_output/<run_dir>__TOP/TOP_FasterCap_Expanded_Netlist.csv"
+spice_path = "/home/la_hk/Projektai/SG13G2/pex_output/TOP_pex_fixed.spice"
+
+def esc(net):
+    return "V\\x2d" if net == "V-" else net
+
+lines = []
+with open(csv_path) as f:
+    reader = csv.DictReader(f, delimiter=';')
+    for row in reader:
+        name = row["Device"]
+        n1 = esc(row["Net1"])
+        n2 = esc(row["Net2"])
+        cap_ff = float(row["Capacitance [fF]"])
+        if n1 == n2:
+            continue  # skip self-capacitance rows
+        lines.append(f"{name} {n1} {n2} {cap_ff}f")
+
+with open(spice_path, "a") as f:
+    f.write("\n* --- Extracted parasitic capacitances (from CSV, kpex writer bypassed) ---\n")
+    for line in lines:
+        f.write(line + "\n")
+    f.write(".ENDS\n")
+
+print(f"Appended {len(lines)} capacitor lines and closed .ENDS")
+------------------------------------------------------------------------
+NOTE: make it executable if you want to run it directly instead of via
+`python3 ~/fix_pex_netlist.py`:
+    chmod +x ~/fix_pex_netlist.py
+(the shebang line above is required for that — a bare "Permission
+denied" error when running ./fix_pex_netlist.py means either the
+execute bit isn't set, or the shebang line is missing.)
+
+------------------------------------------------------------------------
+4. SCRIPT 2 — fix_pex_netlist.sh
+------------------------------------------------------------------------
+Purpose: two more corrections needed before the netlist works in
+ngspice:
+  a) Transistor instance prefix: kpex emits "M$..." lines, but
+     sg13_hv_nmos / sg13_hv_pmos are PDK SUBCIRCUITS, not native SPICE
+     .model primitives — so the prefix must be "X$..." not "M$...".
+  b) The two MIM load caps (C$87/C$88 on Out_p/Out_n) come out as bare
+     junction capacitors; they need to be restored as proper cap_cmim
+     subcircuit calls with the correct l/w (confirmed via
+     Area=100um^2 / Perimeter=40um -> 10um x 10um, matching the
+     original schematic's XC1/XC2).
+
+Usage:
+    chmod +x ~/fix_pex_netlist.sh
+    ~/fix_pex_netlist.sh /path/to/TOP_pex_fixed.spice
+
+Script (save as ~/fix_pex_netlist.sh):
+------------------------------------------------------------------------
+#!/bin/bash
+# Usage: fix_pex_netlist.sh <path_to_pex_netlist.spice>
+FILE="$1"
+if [ -z "$FILE" ]; then
+  echo "Usage: $0 <pex_netlist.spice>"
+  exit 1
+fi
+
+# 1. Transistors: M$ -> X$ (sg13_hv_nmos/pmos are subcircuits, not raw models)
+sed -i 's/^M\$/X\$/' "$FILE"
+
+# 2. MIM caps: restore correct subcircuit call with l/w params
+sed -i 's/^C\$87 \(\S*\) \(\S*\).*/X$87 \1 \2 cap_cmim l=10u w=10u/' "$FILE"
+sed -i 's/^C\$88 \(\S*\) \(\S*\).*/X$88 \1 \2 cap_cmim l=10u w=10u/' "$FILE"
+
+echo "Fixed: $FILE"
+grep -c "^X\$" "$FILE" | xargs echo "Subcircuit (X\$) device lines:"
+grep "cap_cmim" "$FILE"
+------------------------------------------------------------------------
+GOTCHA — running this pasted directly into the terminal (rather than
+as a saved script file called with an argument) leaves $1 empty and
+produces:
+    sed: can't read : No such file or directory
+Always save it to a file first, chmod +x it, then call it WITH the
+target file path as an argument.
+
+------------------------------------------------------------------------
+5. TESTBENCH INTEGRATION (comparator_sensitivity_analysis.sch)
+------------------------------------------------------------------------
+a) Check current pin order every time you regenerate the netlist —
+   it is NOT guaranteed stable between kpex runs:
+       grep "^.SUBCKT TOP" TOP_pex_fixed.spice
+   Confirmed order this session:
+       .SUBCKT TOP VSS Out_n Clk_c VDDH V+ V\x2d Out_p
+
+b) xschem instance properties for the DUT symbol (type=primitive lets
+   you write the call out exactly, bypassing xschem's own X-prefix
+   logic):
+       name=x1
+       type=primitive
+       format="@name @@VSS @@Out_n @@Clk_c @@VDDH @@V+ @@V- @@Out_p TOP"
+
+   Netlisted top-level line should come out as:
+       x1 GND Out_n Clk_c net1 Vp Vn Out_p TOP
+   (GND->VSS, net1->VDDH, Vp->V+, Vn->V-, matching the .SUBCKT order
+   above exactly.)
+
+c) .include the fixed netlist, NOT the raw kpex output:
+       .include /path/to/TOP_pex_fixed.spice
+   (confirm with `grep -c "^X\$" file` using -E "^[MX]" style patterns,
+   see gotcha in section 6 below, and `head -30 file` if unsure which
+   file is which.)
+
+d) CRITICAL STRUCTURAL BUG hit this session: if xschem netlists this
+   schematic as a sub-block (because it has its own symbol/pin box),
+   it wraps the ENTIRE testbench — V3/V4/V5/x1 and the whole .control
+   block — inside:
+       .subckt comparator_sensitivity_analysis
+         ... everything ...
+       .ends
+   A .subckt is a template; nothing instantiates it, so none of those
+   devices actually exist in the simulated circuit. Symptom: ngspice
+   error "no such device or model name v3/v4/v5" and "vector x1. is
+   not available", even though the lines are clearly present in the
+   file. FIX: make sure this schematic is netlisted as the actual
+   TOP-LEVEL testbench (no symbol/pin box), or manually strip the
+   outer .subckt / matching .ends so V1/V3/V4/V5/x1/.control sit at
+   true top level.
+
+------------------------------------------------------------------------
+6. VERIFYING PEX IS ACTUALLY ACTIVE
+------------------------------------------------------------------------
+Do NOT hardcode a specific internal node like v($62) to check this —
+node numbers are reassigned every extraction run and will not survive
+regeneration (confirmed: an earlier run's node set was
+$3,$4,$15,$38,$39,$62,$63,$88,$109,$125 — this session's run instead
+had $2,$3,$14,$15,$17,$18,$19,$31,$34,$43 — no overlap).
+
+Robust check instead: VSUBS is a PEX-only substrate coupling node that
+never exists in the ideal schematic.
+    print v(x1.vsubs)
+or after a tran:
+    display
+and grep the output for "vsubs". If present -> PEX netlist is active.
+If ngspice errors "no such vector" -> still running the ideal subckt.
+
+Shell quoting gotcha when grepping for backslash-escaped $ in bash:
+    grep -c "^X\$" file      <- WRONG inside double quotes: bash strips
+                                 the backslash, grep sees "^X$" (anchors
+                                 end of line), silently matches nothing,
+                                 gives a false "0" even on a fixed file.
+    grep -E "^[MX]" file     <- correct: $ inside [...] is not an anchor,
+                                 so this actually shows real content.
+
+------------------------------------------------------------------------
+7. QUICK CHECKLIST FOR NEXT TIME YOU REGENERATE
+------------------------------------------------------------------------
+[ ] Re-run kpex extract / FasterCap
+[ ] cp .cir -> TOP_pex_fixed.spice (fresh copy each time)
+[ ] python3 ~/fix_pex_netlist.py   (update csv_path in script first!)
+[ ] ~/fix_pex_netlist.sh TOP_pex_fixed.spice
+[ ] grep "^.SUBCKT TOP" TOP_pex_fixed.spice -> confirm pin order
+[ ] update xschem format= string / x1 line if pin order changed
+[ ] confirm .include path points at TOP_pex_fixed.spice (not raw output)
+[ ] confirm schematic netlists as top-level (no stray .subckt wrapper)
+[ ] run testbench, check `display` output for "vsubs" to confirm PEX active
+========================================================================
