@@ -1,0 +1,170 @@
+** sch_path: /home/la_hk/ktu-proto-lab/sg13g2/comparator_200mhz_3.3v/xschem//simulations/comparator_tb_2026-12-07.sch
+**.subckt comparator_tb_2026-12-07
+V3 Clk_c GND pulse(3.3 0 1n 1n 1n 5n 10n)
+V1 net1 GND 3.3
+V4 Vn GND dc 1.65
+V5 Vp GND dc 1.65
+x1 net1 Vp Vn Out_p Out_n GND Clk_c comparator_2026-12-07
+**** begin user architecture code
+
+.lib /eda/IHP-Open-PDK/ihp-sg13g2/libs.tech/ngspice/models/cornerCAP.lib cap_typ
+.lib /eda/IHP-Open-PDK/ihp-sg13g2/libs.tech/ngspice/models/cornerMOShv.lib mos_tt_mismatch
+
+
+
+
+
+R_vsubs x1.vsubs 0 1
+.param mm_ok=1
+
+.control
+
+shell mkdir -p ~/simulations/results
+shell mkdir -p ~/simulations/scripts
+shell cp ~/ktu-proto-lab/sg13g2/comparator_200mhz_3.3v/scripts/plot_comparator_signals.py ~/simulations/scripts/
+
+set num_threads=8
+
+* ================= Settings =================
+let nmc  = 20         $ Monte Carlo runs per dV step
+let vcm  = 1.65        $ input common mode (0 or 1.65)
+let vdd  = 3.3         $ comparator output supply
+let vth  = 0.5*vdd     $ minimum output split for a valid decision
+let pol  = -1          $ out_p goes LOW in first decision
+
+shell echo 'temp_C  dV_V  result  fail_run' > ~/sens_100mhz.txt
+
+* ================= Sweep =================
+foreach tc -45 27 125
+  foreach dv 1e-3 1.5e-3 2e-3 2.5e-3 3e-3
+
+    * input levels (same convention as original)
+    if vcm < 0.1
+      let vh = vcm + $dv
+      let vl = vcm
+    else
+      let vh = vcm
+      let vl = vcm - $dv
+    end
+
+    set last_dv = $dv
+    let fail = 0
+    let run  = 0
+
+    dowhile run < nmc
+      let seedv = run + 1
+      setseed $&seedv
+      mc_source
+      option temp = $tc
+
+      * 100 MHz clock: V3 high = reset, V3 low = evaluate (4.4-10, 14.4-20 ns)
+      alter @V3[pulse] = [ 0 3.3 0 0.2n 0.2n 4n 10n ]
+      alter @V4[pwl] = [ 0 $&vh 2.5n $&vh 2.501n $&vl 12.5n $&vl 12.501n $&vh 22.5n $&vh ]
+      alter @V5[pwl] = [ 0 $&vl 2.5n $&vl 2.501n $&vh 12.5n $&vh 12.501n $&vl 22.5n $&vl ]
+
+      tran 50p 22n
+      meas tran iavg AVG i(V1) FROM=10n TO=20n
+
+      * sample both outputs at the end of each evaluation phase
+      meas tran p1 FIND v(out_p) AT=9.6n
+      meas tran n1 FIND v(out_n) AT=9.6n
+      meas tran p2 FIND v(out_p) AT=19.6n
+      meas tran n2 FIND v(out_n) AT=19.6n
+      let d1 = pol*(p1 - n1)
+      let d2 = pol*(p2 - n2)
+
+      if d1 < vth | d2 > -vth
+        let fail = 1
+        break
+      end
+      let run = run + 1
+    end
+
+    if fail eq 0
+      echo 'T=' $tc 'C  dV=' $dv 'V  PASS (' $&nmc 'runs)'
+      echo $tc $dv PASS - >> ~/sens_100mhz.txt
+      break
+    else
+      echo 'T=' $tc 'C  dV=' $dv 'V  FAIL at run' $&run '(d1=' $&d1 'd2=' $&d2 ')'
+      echo $tc $dv FAIL $&run >> ~/sens_100mhz.txt
+    end
+
+  end
+
+  * ===== Save + plot last transient at -45 C =====
+  if $tc eq -45
+    wrdata ~/simulations/results/plot_m45.data v(vp) v(vn) v(clk_c) v(out_p) v(out_n)
+    echo 'Comparator output vs. clock @ 100MHz, -45 C, dV=' $last_dv 'V (PEX)' > ~/simulations/results/plot_m45.meta
+    echo 'Time (ns)' >> ~/simulations/results/plot_m45.meta
+    echo 'Voltage (V)' >> ~/simulations/results/plot_m45.meta
+    echo 'vp,vn,clk_c,out_p,out_n' >> ~/simulations/results/plot_m45.meta
+    shell python3 ~/simulations/scripts/plot_comparator_signals.py ~/simulations/results/plot_m45.data &
+  end
+
+  * ===== Save + plot last transient at +125 C =====
+  if $tc eq 125
+    wrdata ~/simulations/results/plot_125.data v(vp) v(vn) v(clk_c) v(out_p) v(out_n)
+    echo 'Comparator output vs. clock @ 100MHz, 125 C, dV=' $last_dv 'V (PEX)' > ~/simulations/results/plot_125.meta
+    echo 'Time (ns)' >> ~/simulations/results/plot_125.meta
+    echo 'Voltage (V)' >> ~/simulations/results/plot_125.meta
+    echo 'vp,vn,clk_c,out_p,out_n' >> ~/simulations/results/plot_125.meta
+    shell python3 ~/simulations/scripts/plot_comparator_signals.py ~/simulations/results/plot_125.data &
+  end
+
+end
+
+echo 'Done. Results:'
+shell cat ~/sens_100mhz.txt
+
+.endc
+
+
+
+**** end user architecture code
+**.ends
+
+* expanding   symbol:  comparator_2026-12-07.sym # of pins=7
+** sym_path: /home/la_hk/ktu-proto-lab/sg13g2/comparator_200mhz_3.3v/xschem/comparator_2026-12-07.sym
+** sch_path: /home/la_hk/ktu-proto-lab/sg13g2/comparator_200mhz_3.3v/xschem/comparator_2026-12-07.sch
+.subckt comparator_2026-12-07 VDDH V+ V- Out_p Out_n VSS Clk_c
+*.ipin Clk_c
+*.iopin VSS
+*.ipin VDDH
+*.ipin V+
+*.ipin V-
+*.opin Out_p
+*.opin Out_n
+XM14 Clk_c_n Clk_c VDDH VDDH sg13_hv_pmos w=8u l=0.4u ng=1 m=2
+XM15 Clk_c_n Clk_c VSS VSS sg13_hv_nmos w=4u l=0.45u ng=1 m=2
+XM1 net_1 Clk_c VDDH VDDH sg13_hv_pmos w=2u l=1.2u ng=1 m=4
+XM2 B V+ net_1 VDDH sg13_hv_pmos w=8u l=2u ng=1 m=24
+XM3 A V- net_1 VDDH sg13_hv_pmos w=8u l=2u ng=1 m=24
+XM4 B Clk_c VSS VSS sg13_hv_nmos w=4u l=0.45u ng=1 m=2
+XM5 A Clk_c VSS VSS sg13_hv_nmos w=4u l=0.45u ng=1 m=2
+XM6 Out_p_l Clk_c_n VDDH VDDH sg13_hv_pmos w=4u l=0.6u ng=1 m=2
+XM7 Out_p_l Out_n_l VDDH VDDH sg13_hv_pmos w=3u l=0.6u ng=1 m=4
+XM8 Out_n_l Out_p_l VDDH VDDH sg13_hv_pmos w=3u l=0.6u ng=1 m=4
+XM9 Out_n_l Clk_c_n VDDH VDDH sg13_hv_pmos w=4u l=0.6u ng=1 m=2
+XM10 Out_p_l A net3 VSS sg13_hv_nmos w=1.5u l=1u ng=1 m=8
+XM11 Out_n_l B net4 VSS sg13_hv_nmos w=1.5u l=1u ng=1 m=8
+XM12 net3 Out_n_l VSS VSS sg13_hv_nmos w=1.5u l=0.45u ng=1 m=4
+XM13 net4 Out_p_l VSS VSS sg13_hv_nmos w=1.5u l=0.45u ng=1 m=4
+XM16 net1 Out_p_l VDDH VDDH sg13_hv_pmos w=8u l=0.4u ng=1
+XM17 net1 Out_p_l VSS VSS sg13_hv_nmos w=4u l=0.45u ng=1
+XM18 Out_p net1 VDDH VDDH sg13_hv_pmos w=8u l=0.4u ng=1
+XM19 Out_p net1 VSS VSS sg13_hv_nmos w=4u l=0.45u ng=1
+XM20 net2 Out_n_l VDDH VDDH sg13_hv_pmos w=8u l=0.4u ng=1
+XM21 net2 Out_n_l VSS VSS sg13_hv_nmos w=4u l=0.45u ng=1
+XM22 Out_n net2 VDDH VDDH sg13_hv_pmos w=8u l=0.4u ng=1
+XM23 Out_n net2 VSS VSS sg13_hv_nmos w=4u l=0.45u ng=1
+XM24 VDDH VDDH VDDH VDDH sg13_hv_pmos w=8u l=1u ng=1 m=4
+XM26 VSS VSS VSS VSS sg13_hv_nmos w=4u l=0.45u ng=1 m=4
+XM27 VDDH VDDH VDDH VDDH sg13_hv_pmos w=3u l=0.6u ng=1 m=4
+XM28 VSS VSS VSS VSS sg13_hv_nmos w=1.5u l=1u ng=1 m=8
+XM29 VSS VSS VSS VSS sg13_hv_nmos w=1.5u l=0.45u ng=1 m=4
+XC1 Out_p VSS cap_cmim w=10.0e-6 l=10.0e-6
+XC2 Out_n VSS cap_cmim w=10.0e-6 l=10.0e-6
+.ends
+
+.GLOBAL GND
+.end

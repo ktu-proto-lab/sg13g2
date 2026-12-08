@@ -1,0 +1,5 @@
+source /eda/IHP-Open-PDK/ihp-sg13g2/libs.tech/xschem/xschemrc
+append XSCHEM_LIBRARY_PATH :~/ktu-proto-lab/sg13g2/comparator_200mhz_3.3v/xschem/
+
+set editor "gedit"
+set terminal {gnome-terminal -- bash -c}

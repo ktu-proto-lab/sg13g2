@@ -1,0 +1,52 @@
+* Extracted by KLayout with SG13G2 LVS runset on : 28/09/2026 12:42
+
+.SUBCKT TOP VSS Out_n Clk_c Out_p VDDH V+ V\x2d
+M$1 VSS VSS VSS VSS sg13_hv_nmos L=0.45u W=22u AS=6.28p AD=6.28p PS=40.84u
++ PD=40.84u
+M$3 \$3 Clk_c VSS VSS sg13_hv_nmos L=0.45u W=4u AS=6.72p AD=3.44p PS=11.36u
++ PD=5.72u
+M$4 VSS Clk_c \$4 VSS sg13_hv_nmos L=0.45u W=4u AS=3.44p AD=6.72p PS=5.72u
++ PD=11.36u
+M$7 \$8 \$18 VSS VSS sg13_hv_nmos L=0.45u W=6u AS=2.13p AD=2.13p PS=10.34u
++ PD=10.34u
+M$8 VSS \$17 \$9 VSS sg13_hv_nmos L=0.45u W=6u AS=2.13p AD=2.13p PS=10.34u
++ PD=10.34u
+M$19 VSS VSS VSS VSS sg13_hv_nmos L=1u W=12u AS=4.08p AD=4.08p PS=29.44u
++ PD=29.44u
+M$20 \$17 \$3 \$8 VSS sg13_hv_nmos L=1u W=12u AS=4.2p AD=4.2p PS=23.6u PD=23.6u
+M$22 \$18 \$4 \$9 VSS sg13_hv_nmos L=1u W=12u AS=4.2p AD=4.2p PS=23.6u PD=23.6u
+M$37 \$22 \$18 VSS VSS sg13_hv_nmos L=0.45u W=4u AS=2p AD=1.72p PS=9u PD=4.86u
+M$38 VSS \$22 Out_p VSS sg13_hv_nmos L=0.45u W=4u AS=1.72p AD=2p PS=4.86u PD=9u
+M$39 \$23 \$17 VSS VSS sg13_hv_nmos L=0.45u W=4u AS=2p AD=1.72p PS=9u PD=4.86u
+M$40 VSS \$23 Out_n VSS sg13_hv_nmos L=0.45u W=4u AS=1.72p AD=2p PS=4.86u PD=9u
+M$41 VSS Clk_c \$25 VSS sg13_hv_nmos L=0.45u W=8u AS=3.08p AD=3.08p PS=13.54u
++ PD=13.54u
+M$49 VDDH VDDH VDDH VDDH sg13_hv_pmos L=1u W=32u AS=10.88p AD=10.88p PS=66.72u
++ PD=66.72u
+M$50 \$3 V+ \$12 VDDH sg13_hv_pmos L=1u W=32u AS=28.08p AD=28.08p PS=47.02u
++ PD=47.02u
+M$51 \$12 V\x2d \$4 VDDH sg13_hv_pmos L=1u W=32u AS=28.08p AD=28.08p PS=47.02u
++ PD=47.02u
+M$61 VDDH \$25 \$18 VDDH sg13_hv_pmos L=0.6u W=8u AS=2.72p AD=2.72p PS=17.36u
++ PD=17.36u
+M$62 VDDH VDDH VDDH VDDH sg13_hv_pmos L=0.6u W=12u AS=4.08p AD=4.08p PS=26.72u
++ PD=26.72u
+M$63 \$18 \$17 VDDH VDDH sg13_hv_pmos L=0.6u W=12u AS=3.45p AD=3.45p PS=17.3u
++ PD=17.3u
+M$64 VDDH \$18 \$17 VDDH sg13_hv_pmos L=0.6u W=12u AS=3.45p AD=3.45p PS=17.3u
++ PD=17.3u
+M$68 \$17 \$25 VDDH VDDH sg13_hv_pmos L=0.6u W=8u AS=2.72p AD=2.72p PS=17.36u
++ PD=17.36u
+M$69 VDDH \$25 \$12 VDDH sg13_hv_pmos L=1.2u W=8u AS=5.3p AD=5.3p PS=15.3u
++ PD=15.3u
+M$73 \$22 \$18 VDDH VDDH sg13_hv_pmos L=0.4u W=8u AS=4p AD=3.44p PS=17u PD=8.86u
+M$74 VDDH \$22 Out_p VDDH sg13_hv_pmos L=0.4u W=8u AS=3.44p AD=4p PS=8.86u
++ PD=17u
+M$75 \$23 \$17 VDDH VDDH sg13_hv_pmos L=0.4u W=8u AS=4p AD=3.44p PS=17u PD=8.86u
+M$76 VDDH \$23 Out_n VDDH sg13_hv_pmos L=0.4u W=8u AS=3.44p AD=4p PS=8.86u
++ PD=17u
+M$85 VDDH Clk_c \$25 VDDH sg13_hv_pmos L=0.4u W=16u AS=6.16p AD=6.16p PS=25.54u
++ PD=25.54u
+C$87 Out_n VSS cap_cmim w=10u l=10u A=100p P=40u m=1
+C$88 Out_p VSS cap_cmim w=10u l=10u A=100p P=40u m=1
+.ENDS TOP
