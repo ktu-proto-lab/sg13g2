@@ -1,4 +1,4 @@
-** sch_path: /home/laos_b7/Anal/sg13g2/IHP_8bit/xschem/SAR_ADC.sch
+** sch_path: /home/laos_b7/Anal/sg13g2/ihp_8bit/xschem/SAR_ADC.sch
 **.subckt SAR_ADC D6 D5 D4 D3 D2 D1 D0 dac_clk D7
 *.iopin D6
 *.iopin D5
@@ -13,9 +13,9 @@ V1 vdd GND 1.2
 V2 clk_comp GND dc 0 ac 0 PULSE(0 1.2 comparator_delay 10p 10p T_algo_PW T_algo)
 V3 bias GND 0.6
 V4 clk_samp GND dc 0 ac 0 PULSE(0 1.2 0 10p 10p T_half T)
-V5 vin_neg GND 0.8
+V5 vin_neg GND 0.4
 V6 dac_clk GND dc 0 ac 0 PULSE(0 1.2 DAC_delay 10p 10p DAC_PW T)
-V7 vin_pos GND 0.4
+V7 vin_pos GND 0.8
 C1 clk_algo GND 20f m=1
 x9 vdd vin_neg net47 clk_samp GND bootstrap_switch
 x1 vdd vin_pos net46 clk_samp GND bootstrap_switch
@@ -114,8 +114,8 @@ write sar_adc_test.raw
 **.ends
 
 * expanding   symbol:  bootstrap_switch/schematic/bootstrap_switch.sym # of pins=5
-** sym_path: /home/laos_b7/Anal/sg13g2/IHP_8bit/xschem/bootstrap_switch/schematic/bootstrap_switch.sym
-** sch_path: /home/laos_b7/Anal/sg13g2/IHP_8bit/xschem/bootstrap_switch/schematic/bootstrap_switch.sch
+** sym_path: /home/laos_b7/Anal/sg13g2/ihp_8bit/xschem/bootstrap_switch/schematic/bootstrap_switch.sym
+** sch_path: /home/laos_b7/Anal/sg13g2/ihp_8bit/xschem/bootstrap_switch/schematic/bootstrap_switch.sch
 .subckt bootstrap_switch vdd vi vo clk gnd
 *.iopin gnd
 *.iopin vdd
@@ -144,8 +144,8 @@ x1 vdd gp net10 gnd inverter
 
 
 * expanding   symbol:  capacitor_bank/cdac.sym # of pins=11
-** sym_path: /home/laos_b7/Anal/sg13g2/IHP_8bit/xschem/capacitor_bank/cdac.sym
-** sch_path: /home/laos_b7/Anal/sg13g2/IHP_8bit/xschem/capacitor_bank/cdac.sch
+** sym_path: /home/laos_b7/Anal/sg13g2/ihp_8bit/xschem/capacitor_bank/cdac.sym
+** sch_path: /home/laos_b7/Anal/sg13g2/ihp_8bit/xschem/capacitor_bank/cdac.sch
 .subckt cdac vo vin C1 C3 C5 C7 C6 C2 C_MSB vref C4
 *.iopin vo
 *.iopin vref
@@ -172,8 +172,8 @@ XC9 vo C_MSB cap_cmim w=5.71e-6 l=5.71e-6 m=128
 
 
 * expanding   symbol:  comparator/dynamic_comparator.sym # of pins=8
-** sym_path: /home/laos_b7/Anal/sg13g2/IHP_8bit/xschem/comparator/dynamic_comparator.sym
-** sch_path: /home/laos_b7/Anal/sg13g2/IHP_8bit/xschem/comparator/dynamic_comparator.sch
+** sym_path: /home/laos_b7/Anal/sg13g2/ihp_8bit/xschem/comparator/dynamic_comparator.sym
+** sch_path: /home/laos_b7/Anal/sg13g2/ihp_8bit/xschem/comparator/dynamic_comparator.sch
 .subckt dynamic_comparator vdd vbias v+ v- out- out+ clk gnd
 *.iopin vdd
 *.iopin gnd
@@ -199,8 +199,8 @@ XM8 gnd net4 net3 gnd sg13_lv_nmos w=4.0u l=0.200u ng=1 m=1
 
 
 * expanding   symbol:  switch_array/switch_array.sym # of pins=19
-** sym_path: /home/laos_b7/Anal/sg13g2/IHP_8bit/xschem/switch_array/switch_array.sym
-** sch_path: /home/laos_b7/Anal/sg13g2/IHP_8bit/xschem/switch_array/switch_array.sch
+** sym_path: /home/laos_b7/Anal/sg13g2/ihp_8bit/xschem/switch_array/switch_array.sym
+** sch_path: /home/laos_b7/Anal/sg13g2/ihp_8bit/xschem/switch_array/switch_array.sch
 .subckt switch_array S7 D7 vref vdd gnd S5 S6 D5 D6 S_MSB D_MSB S1 S2 D1 D2 S3 D3 S4 D4
 *.iopin S_MSB
 *.iopin S6
@@ -249,8 +249,8 @@ x24 vdd D7 net8 gnd inverter
 
 
 * expanding   symbol:  nand_gate/schematic/nand_gate.sym # of pins=5
-** sym_path: /home/laos_b7/Anal/sg13g2/IHP_8bit/xschem/nand_gate/schematic/nand_gate.sym
-** sch_path: /home/laos_b7/Anal/sg13g2/IHP_8bit/xschem/nand_gate/schematic/nand_gate.sch
+** sym_path: /home/laos_b7/Anal/sg13g2/ihp_8bit/xschem/nand_gate/schematic/nand_gate.sym
+** sch_path: /home/laos_b7/Anal/sg13g2/ihp_8bit/xschem/nand_gate/schematic/nand_gate.sch
 .subckt nand_gate vdd Vo B A gnd
 *.iopin vdd
 *.iopin gnd
@@ -265,8 +265,8 @@ XM2 Vo B vdd vdd sg13_lv_pmos w=0.5u l=0.13u ng=1 m=1
 
 
 * expanding   symbol:  inverter/inverter.sym # of pins=4
-** sym_path: /home/laos_b7/Anal/sg13g2/IHP_8bit/xschem/inverter/inverter.sym
-** sch_path: /home/laos_b7/Anal/sg13g2/IHP_8bit/xschem/inverter/inverter.sch
+** sym_path: /home/laos_b7/Anal/sg13g2/ihp_8bit/xschem/inverter/inverter.sym
+** sch_path: /home/laos_b7/Anal/sg13g2/ihp_8bit/xschem/inverter/inverter.sch
 .subckt inverter vdd vi vo gnd
 *.iopin vi
 *.iopin vo
@@ -278,8 +278,8 @@ XM7 vo vi gnd gnd sg13_lv_nmos w=400n l=130n ng=1 m=1
 
 
 * expanding   symbol:  T_gate/schematic/T_gate.sym # of pins=6
-** sym_path: /home/laos_b7/Anal/sg13g2/IHP_8bit/xschem/T_gate/schematic/T_gate.sym
-** sch_path: /home/laos_b7/Anal/sg13g2/IHP_8bit/xschem/T_gate/schematic/T_gate.sch
+** sym_path: /home/laos_b7/Anal/sg13g2/ihp_8bit/xschem/T_gate/schematic/T_gate.sym
+** sch_path: /home/laos_b7/Anal/sg13g2/ihp_8bit/xschem/T_gate/schematic/T_gate.sch
 .subckt T_gate !Control Vin Vout gnd Control vdd
 *.iopin Vout
 *.iopin Vin
@@ -287,8 +287,8 @@ XM7 vo vi gnd gnd sg13_lv_nmos w=400n l=130n ng=1 m=1
 *.iopin Control
 *.iopin gnd
 *.iopin vdd
-XM1 Vin Control Vout gnd sg13_lv_nmos w=1u l=0.13u ng=1 m=1
-XM2 Vin !Control Vout vdd sg13_lv_pmos w=2u l=0.13u ng=1 m=1
+XM3 Vin Control Vout gnd sg13_lv_nmos w=0.15u l=0.13u ng=1 m=1
+XM4 Vin !Control Vout vdd sg13_lv_pmos w=0.15u l=0.13u ng=1 m=1
 .ends
 
 .GLOBAL GND
