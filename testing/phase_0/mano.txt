@@ -1,0 +1,5 @@
+comparator op, on signals unstable, which when:
+vpos = 0.8
+vneg = 0.4
+
+otherwise seems fine
