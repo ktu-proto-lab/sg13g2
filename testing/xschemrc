@@ -1,0 +1,9 @@
+source /eda/IHP-Open-PDK/ihp-sg13g2/libs.tech/xschem/xschemrc
+
+set PROJECT_ROOT [file dirname [file normalize [info script]]]
+append XSCHEM_LIBRARY_PATH :$PROJECT_ROOT
+append XSCHEM_LIBRARY_PATH :$PROJECT_ROOT/../ihp_8bit/xschem/
+append XSCHEM_LIBRARY_PATH :$PROJECT_ROOT/../sar_adc/xschem/
+
+set editor "gedit"
+set terminal {gnome-terminal -- bash -c}
