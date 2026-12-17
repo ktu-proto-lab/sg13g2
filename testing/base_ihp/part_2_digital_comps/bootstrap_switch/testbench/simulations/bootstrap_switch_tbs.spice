@@ -1,0 +1,71 @@
+** sch_path: /home/laos_b7/Anal/IHP-AnalogAcademy/modules/module_3_8_bit_SAR_ADC/part_2_digital_comps/bootstrap_switch/testbench/bootstrap_switch_tbs.sch
+**.subckt bootstrap_switch_tbs vo
+*.iopin vo
+V1 clk GND PULSE(0 5 0 10p 10p 0.5u 3u)
+V2 vin GND SIN(0.6 0.6 12.695e3 0 0 0)
+V3 vdd GND 1.2
+C1 vo GND 7p m=1
+x1 vo vin vdd GND clk bootstrap_switch
+**** begin user architecture code
+ .lib cornerMOSlv.lib mos_tt
+.lib /eda/IHP-Open-PDK/ihp-sg13g2/libs.tech/ngspice/models/cornerCAP.lib cap_typ
+
+
+
+.control
+save all
+tran 1u 1.024m
+set wr_singlescale
+set wr_vecnames
+write test_bootstrap.raw
+wrdata vout_data.txt v(vo)
+.endc
+
+
+**** end user architecture code
+**.ends
+
+* expanding   symbol:  /home/laos_b7/Anal/IHP-AnalogAcademy/modules/module_3_8_bit_SAR_ADC/mano/bootstrap_switch.sym # of pins=5
+** sym_path: /home/laos_b7/Anal/IHP-AnalogAcademy/modules/module_3_8_bit_SAR_ADC/mano/bootstrap_switch.sym
+** sch_path: /home/laos_b7/Anal/IHP-AnalogAcademy/modules/module_3_8_bit_SAR_ADC/mano/bootstrap_switch.sch
+.subckt bootstrap_switch vo vi vdd gnd clk
+*.iopin clk
+*.iopin vo
+*.iopin vi
+*.iopin vdd
+*.iopin gnd
+XM1 vdd net2 net1 gnd sg13_lv_nmos w=1.3u l=0.13u ng=1 m=1
+XM2 vdd net1 net2 gnd sg13_lv_nmos w=1.3u l=0.13u ng=1 m=1
+XM3 vdd net2 net8 gnd sg13_lv_nmos w=1.3u l=0.13u ng=1 m=1
+XM4 net4 clk_not gnd gnd sg13_lv_nmos w=1.3u l=0.13u ng=1 m=1
+XC1 net1 net3 cap_cmim w=4.665e-6 l=6.99e-6 m=1
+XC2 net2 clk_not cap_cmim w=4.665e-6 l=6.99e-6 m=1
+XC3 net8 net4 cap_cmim w=11.485e-6 l=11.485e-6 m=1
+XM5 net5 gnd vdd vdd sg13_lv_pmos w=500n l=130n ng=1 m=1
+XM6 net6 clk_not gnd gnd sg13_lv_nmos w=3u l=0.13u ng=1 m=1
+XM7 net5 vdd net6 gnd sg13_lv_nmos w=3u l=0.13u ng=1 m=1
+XM8 net9 net7 net8 net8 sg13_lv_pmos w=500n l=130n ng=1 m=1
+XM9 net10 vdd net9 gnd sg13_lv_nmos w=0.5u l=0.13u ng=1 m=1
+XM10 gnd clk_not net10 gnd sg13_lv_nmos w=0.5u l=0.13u ng=1 m=1
+XM11 net4 net5 vi gnd sg13_lv_nmos w=5u l=0.13u ng=1 m=1
+XM12 vo net9 vi gnd sg13_lv_nmos w=5u l=0.13u ng=1 m=1
+x4 vdd net3 clk_not gnd inverter
+x1 vdd net7 gnd gnd inverter
+x2 vdd clk_not clk gnd inverter
+.ends
+
+
+* expanding   symbol:  /home/laos_b7/Anal/IHP-AnalogAcademy/modules/module_3_8_bit_SAR_ADC/mano/inverter.sym # of pins=4
+** sym_path: /home/laos_b7/Anal/IHP-AnalogAcademy/modules/module_3_8_bit_SAR_ADC/mano/inverter.sym
+** sch_path: /home/laos_b7/Anal/IHP-AnalogAcademy/modules/module_3_8_bit_SAR_ADC/mano/inverter.sch
+.subckt inverter vdd vo vi gnd
+*.iopin vdd
+*.iopin gnd
+*.opin vo
+*.ipin vi
+XM1 vo vi gnd gnd sg13_lv_nmos w=1.3u l=0.4u ng=1 m=1
+XM2 vo vi vdd vdd sg13_lv_pmos w=1.3u l=0.8u ng=1 m=1
+.ends
+
+.GLOBAL GND
+.end
